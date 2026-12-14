@@ -1,0 +1,80 @@
+name: vpn-stack
+
+services:
+  panel:
+    image: ${XUI_IMAGE:?Set XUI_IMAGE in .env}
+    container_name: 3xui_app
+    tty: true
+    environment:
+      XUI_ENABLE_FAIL2BAN: "false"
+      XUI_INIT_WEB_BASE_PATH: "${PANEL_PATH}"
+    volumes:
+      - /opt/vpn-stack/db:/etc/x-ui
+      - /opt/vpn-stack/cert:/root/cert
+      - caddy-data:/caddy-data:ro
+    networks:
+      proxy:
+        aliases:
+          - vpn-panel
+    # Здесь нужно опубликовать используемые прямые VPN-порты.
+    # Пример, ТОЛЬКО если inbound использует TCP 8443:
+    # ports:
+    #   - "8443:8443/tcp"
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: ${CADDY_IMAGE:?Set CADDY_IMAGE in .env}
+    container_name: vpn-caddy
+    environment:
+      PANEL_DOMAIN: ${PANEL_DOMAIN:?Set PANEL_DOMAIN}
+      SUB_DOMAIN: ${SUB_DOMAIN:?Set SUB_DOMAIN}
+      DIRECT_DOMAIN: ${DIRECT_DOMAIN:?Set DIRECT_DOMAIN}
+      SUB_PATH: ${SUB_PATH:?Set SUB_PATH}
+      WS_PATH: ${WS_PATH:?Set WS_PATH}
+      XHTTP_PATH: ${XHTTP_PATH:?Set XHTTP_PATH}
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - /opt/vpn-stack/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/vpn-stack/site:/srv:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - proxy
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:latest}
+    container_name: vpn-cloudflared
+    profiles: [cloudflare]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    command: [tunnel, --no-autoupdate, run]
+    networks:
+      - proxy
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  caddy-data:
+    external: true
+    name: vpn-stack_caddy-data
+  caddy-config:
+    external: true
+    name: vpn-stack_caddy-config
