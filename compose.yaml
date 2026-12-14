@@ -18,8 +18,8 @@ services:
           - vpn-panel
     # Здесь нужно опубликовать используемые прямые VPN-порты.
     # Пример, ТОЛЬКО если inbound использует TCP 8443:
-    # ports:
-    #   - "8443:8443/tcp"
+    ports:
+      - "8443:8443/tcp"
     restart: unless-stopped
     logging:
       options:
