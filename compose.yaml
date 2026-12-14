@@ -20,6 +20,7 @@ services:
     # Пример, ТОЛЬКО если inbound использует TCP 8443:
     ports:
       - "8443:8443/tcp"
+      - "35925:35925/udp"
     restart: unless-stopped
     logging:
       options:
