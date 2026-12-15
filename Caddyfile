@@ -1,0 +1,41 @@
+{
+    servers {
+        protocols h1 h2
+    }
+}
+
+{$PANEL_DOMAIN} {
+    reverse_proxy panel:{$PANEL_PORT}
+}
+
+{$SUB_DOMAIN} {
+    header X-Content-Type-Options nosniff
+
+    handle {$SUB_PATH}* {
+        header Cache-Control "no-store"
+        reverse_proxy panel:2096
+    }
+
+    handle {
+        respond 404
+    }
+}
+
+{$DIRECT_DOMAIN} {
+    handle {$XHTTP_PATH}* {
+        reverse_proxy h2c://panel:18447
+    }
+
+    @ws {
+        path {$WS_PATH}
+        header Upgrade websocket
+    }
+
+    handle @ws {
+        reverse_proxy panel:18448
+    }
+
+    handle {
+        respond 404
+    }
+}
