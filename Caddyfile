@@ -36,6 +36,7 @@
     }
 
     handle {
-        respond 404
+        root * /srv
+        file_server
     }
 }
