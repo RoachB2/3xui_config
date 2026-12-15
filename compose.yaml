@@ -2,23 +2,18 @@ name: vpn-stack
 
 services:
   panel:
-    image: ${XUI_IMAGE:?Set XUI_IMAGE in .env}
+    image: ${XUI_IMAGE:?Set XUI_IMAGE}
     container_name: 3xui_app
-    tty: true
     environment:
       XUI_ENABLE_FAIL2BAN: "false"
       XUI_INIT_WEB_BASE_PATH: "${PANEL_PATH}"
     volumes:
       - panel-db:/etc/x-ui
       - panel-cert:/root/cert
-      - caddy-data:/caddy-data:ro
     networks:
-      proxy:
-        aliases:
-          - vpn-panel
-    # Здесь нужно опубликовать используемые прямые VPN-порты.
-    # Пример, ТОЛЬКО если inbound использует TCP 8443:
+      - default
     ports:
+      # Прямые VPN-порты из твоей текущей конфигурации.
       - "8443:8443/tcp"
       - "35925:35925/udp"
     restart: unless-stopped
@@ -27,31 +22,39 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  cloudflared:
-    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:latest}
-    container_name: vpn-cloudflared
-    profiles: [cloudflare]
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
     environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
-    command: [tunnel, --no-autoupdate, run]
+      PANEL_DOMAIN: ${PANEL_DOMAIN:?Set PANEL_DOMAIN}
+      SUB_DOMAIN: ${SUB_DOMAIN:?Set SUB_DOMAIN}
+      DIRECT_DOMAIN: ${DIRECT_DOMAIN:?Set DIRECT_DOMAIN}
+      PANEL_PORT: ${PANEL_PORT:-2052}
+      SUB_PATH: ${SUB_PATH:?Set SUB_PATH}
+      WS_PATH: ${WS_PATH:?Set WS_PATH}
+      XHTTP_PATH: ${XHTTP_PATH:?Set XHTTP_PATH}
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
     networks:
-      - proxy
+      - default
+    depends_on:
+      - panel
     restart: unless-stopped
     logging:
       options:
         max-size: "10m"
         max-file: "3"
 
-networks:
-  proxy:
-    external: true
 volumes:
   panel-db:
     name: vpn-panel-db
-
   panel-cert:
     name: vpn-panel-cert
-
   caddy-data:
-    external: true
     name: vpn-stack_caddy-data
+  caddy-config:
+    name: vpn-stack_caddy-config
