@@ -2,7 +2,7 @@ name: vpn-stack
 
 services:
   panel:
-    image: ${XUI_IMAGE:?Set XUI_IMAGE}
+    image: ${XUI_IMAGE:-ghcr.io/mhsanaei/3x-ui:v3.12.0@sha256:5c7afa4188dcc2220b3f8a19993b0a8c8f9ff1804803259d3dad2595bc7c9ed5}
     container_name: 3xui_app
     environment:
       XUI_ENABLE_FAIL2BAN: "false"
@@ -23,7 +23,7 @@ services:
         max-file: "3"
 
   caddy:
-    image: ${CADDY_IMAGE:-caddy:2-alpine}
+    image: ${CADDY_IMAGE:-caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
     environment:
       PANEL_DOMAIN: ${PANEL_DOMAIN:?Set PANEL_DOMAIN}
       SUB_DOMAIN: ${SUB_DOMAIN:?Set SUB_DOMAIN}
